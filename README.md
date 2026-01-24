@@ -1,1 +1,2 @@
-# log1-main
+# log1
+capstone project
