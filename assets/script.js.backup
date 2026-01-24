@@ -1,0 +1,520 @@
+// DOM Ready
+document.addEventListener('DOMContentLoaded', function() {
+    initializeSidebar();
+    initializeDropdowns();
+    initializeModals();
+});
+
+// Sidebar toggle functionality
+function initializeSidebar() {
+    const toggleSidebar = document.getElementById('toggle-sidebar');
+    if (toggleSidebar) {
+        toggleSidebar.addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('main-content');
+            const sidebarTexts = document.querySelectorAll('.sidebar-text, .menu-text, .menu-label');
+            
+            sidebar.classList.toggle('w-60');
+            sidebar.classList.toggle('w-16');
+            mainContent.classList.toggle('ml-60');
+            mainContent.classList.toggle('ml-16');
+            
+            sidebarTexts.forEach(text => {
+                text.classList.toggle('hidden');
+            });
+        });
+    }
+}
+
+// Dropdown functionality
+function initializeDropdowns() {
+    // Module dropdown functionality
+    document.querySelectorAll('.module-toggle').forEach(toggle => {
+        toggle.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const dropdown = this.closest('.module-dropdown');
+            const submenu = dropdown.querySelector('.module-submenu');
+            const arrow = dropdown.querySelector('.dropdown-arrow');
+            
+            const isCurrentlyOpen = !submenu.classList.contains('hidden');
+            
+            // Close ALL dropdowns first
+            document.querySelectorAll('.module-submenu').forEach(menu => {
+                menu.classList.add('hidden');
+            });
+            document.querySelectorAll('.dropdown-arrow').forEach(arr => {
+                arr.classList.remove('rotate-180');
+            });
+            
+            // If the clicked dropdown was closed, open it
+            if (!isCurrentlyOpen) {
+                submenu.classList.remove('hidden');
+                arrow.classList.add('rotate-180');
+            }
+        });
+    });
+
+    // User dropdown functionality
+    const userDropdownToggle = document.querySelector('.dropdown-toggle');
+    if (userDropdownToggle) {
+        userDropdownToggle.addEventListener('click', function(e) {
+            e.stopPropagation();
+            const dropdown = this.nextElementSibling;
+            dropdown.classList.toggle('hidden');
+        });
+    }
+
+    // Close user dropdown when clicking outside
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.dropdown-toggle')) {
+            const userDropdown = document.querySelector('.dropdown-toggle + ul');
+            if (userDropdown && !userDropdown.contains(e.target)) {
+                userDropdown.classList.add('hidden');
+            }
+        }
+    });
+
+    // Handle logout link clicks - prevent dropdown from closing before navigation
+    document.addEventListener('click', function(e) {
+        if (e.target.closest('a[href*="logout.php"]')) {
+            // Don't prevent default for logout links
+            return;
+        }
+    });
+}
+
+// Modal functionality
+function initializeModals() {
+    // Close modal when clicking outside
+    document.querySelectorAll('[id$="Modal"]').forEach(modal => {
+        modal.addEventListener('click', function(e) {
+            if (e.target === this) {
+                this.classList.add('hidden');
+            }
+        });
+    });
+}
+
+// SweetAlert utility functions
+window.showAlert = function(type, title, message, callback = null) {
+    const Toast = Swal.mixin({
+        toast: true,
+        position: 'top-end',
+        showConfirmButton: false,
+        timer: 3000,
+        timerProgressBar: true,
+        didOpen: (toast) => {
+            toast.addEventListener('mouseenter', Swal.stopTimer)
+            toast.addEventListener('mouseleave', Swal.resumeTimer)
+        }
+    });
+
+    switch(type) {
+        case 'success':
+            Toast.fire({ 
+                icon: 'success', 
+                title: title, 
+                text: message,
+                background: '#f0fdf4',
+                color: '#166534'
+            });
+            break;
+        case 'error':
+            Toast.fire({ 
+                icon: 'error', 
+                title: title, 
+                text: message,
+                background: '#fef2f2',
+                color: '#991b1b'
+            });
+            break;
+        case 'warning':
+            Toast.fire({ 
+                icon: 'warning', 
+                title: title, 
+                text: message,
+                background: '#fffbeb',
+                color: '#92400e'
+            });
+            break;
+        case 'info':
+            Toast.fire({ 
+                icon: 'info', 
+                title: title, 
+                text: message,
+                background: '#eff6ff',
+                color: '#1e40af'
+            });
+            break;
+    }
+
+    if (callback && typeof callback === 'function') {
+        setTimeout(callback, 3000);
+    }
+};
+
+// Confirmation dialog
+window.showConfirmation = function(title, message, confirmText = 'Yes', cancelText = 'Cancel') {
+    return Swal.fire({
+        title: title,
+        text: message,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#E63946',
+        cancelButtonColor: '#6B7280',
+        confirmButtonText: confirmText,
+        cancelButtonText: cancelText,
+        reverseButtons: true
+    });
+};
+
+// Success dialog with auto-close
+window.showSuccess = function(title, message, autoClose = true) {
+    const config = {
+        title: title,
+        text: message,
+        icon: 'success',
+        confirmButtonColor: '#E63946'
+    };
+    
+    if (autoClose) {
+        config.timer = 2000;
+        config.showConfirmButton = false;
+    }
+    
+    return Swal.fire(config);
+};
+
+// Error dialog
+window.showError = function(title, message) {
+    return Swal.fire({
+        title: title,
+        text: message,
+        icon: 'error',
+        confirmButtonColor: '#E63946'
+    });
+};
+
+// Loading dialog
+window.showLoading = function(message = 'Processing...') {
+    Swal.fire({
+        title: message,
+        allowOutsideClick: false,
+        didOpen: () => {
+            Swal.showLoading();
+        }
+    });
+};
+
+// Close loading dialog
+window.closeLoading = function() {
+    Swal.close();
+};
+
+// Active button state
+window.setActiveButton = function(button) {
+    // Remove active state from all buttons in the same group
+    const buttons = button.parentElement.querySelectorAll('button');
+    buttons.forEach(btn => {
+        btn.classList.remove('bg-red-500', 'text-white');
+        btn.classList.add('bg-gray-200', 'text-gray-700');
+    });
+    
+    // Add active state to clicked button
+    button.classList.remove('bg-gray-200', 'text-gray-700');
+    button.classList.add('bg-red-500', 'text-white');
+};
+
+// Form validation
+window.validateForm = function(formId) {
+    const form = document.getElementById(formId);
+    if (!form) return false;
+    
+    const inputs = form.querySelectorAll('[required]');
+    let isValid = true;
+    
+    inputs.forEach(input => {
+        if (!input.value.trim()) {
+            isValid = false;
+            input.classList.add('border-red-500');
+            input.classList.remove('border-gray-300');
+        } else {
+            input.classList.remove('border-red-500');
+            input.classList.add('border-gray-300');
+        }
+    });
+    return isValid;
+
+// Format currency (Philippine Peso)
+window.formatPeso = function(amount) {
+    return '₱' + parseFloat(amount).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+        style: 'currency',
+        currency: 'PHP'
+    });
+};
+
+// Format date
+window.formatDate = function(dateString, format = 'short') {
+    const date = new Date(dateString);
+    const options = format === 'short' 
+        ? { year: 'numeric', month: 'short', day: 'numeric' }
+        : { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+    
+    return date.toLocaleDateString('en-PH', options);
+};
+
+// Export table to CSV
+window.exportTableToCSV = function(tableId, filename = 'export.csv') {
+    const table = document.getElementById(tableId);
+    if (!table) {
+        showError('Error', 'Table not found');
+        return;
+    }
+    
+    let csv = [];
+    const rows = table.querySelectorAll('tr');
+    
+    rows.forEach(row => {
+        let rowData = [];
+        const cells = row.querySelectorAll('td, th');
+        cells.forEach(cell => {
+            rowData.push('"' + cell.textContent.trim().replace(/"/g, '""') + '"');
+        });
+        csv.push(rowData.join(','));
+    });
+    
+    const csvContent = csv.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.setAttribute('hidden', '');
+    a.setAttribute('href', url);
+    a.setAttribute('download', filename);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    
+    showSuccess('Success', 'File exported successfully!');
+};
+
+// Print function
+window.printTable = function(tableId) {
+    const table = document.getElementById(tableId);
+    if (!table) {
+        showError('Error', 'Table not found');
+        return;
+    }
+    
+    const printWindow = window.open('', '', 'height=600,width=800');
+    printWindow.document.write('<html><head><title>Print</title>');
+    printWindow.document.write('<style>');
+    printWindow.document.write('table { border-collapse: collapse; width: 100%; }');
+    printWindow.document.write('th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }');
+    printWindow.document.write('th { background-color: #E63946; color: white; }');
+    printWindow.document.write('</style></head><body>');
+    printWindow.document.write(table.outerHTML);
+    printWindow.document.write('</body></html>');
+    printWindow.document.close();
+    printWindow.print();
+};
+
+// AJAX request helper
+window.ajaxRequest = function(url, method = 'GET', data = null) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open(method, url, true);
+        xhr.setRequestHeader('Content-Type', 'application/json');
+        
+        xhr.onload = function() {
+            if (xhr.status >= 200 && xhr.status < 300) {
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    resolve(response);
+                } catch (e) {
+                    resolve(xhr.responseText);
+                }
+            } else {
+                reject(new Error(xhr.statusText));
+            }
+        };
+        
+        xhr.onerror = function() {
+            reject(new Error('Network Error'));
+        };
+        
+        if (data) {
+            xhr.send(JSON.stringify(data));
+        } else {
+            xhr.send();
+        }
+    });
+};
+
+// Debounce function for search inputs
+window.debounce = function(func, wait = 300) {
+    let timeout;
+    return function executedFunction(...args) {
+        const later = () => {
+            clearTimeout(timeout);
+            func(...args);
+        };
+        clearTimeout(timeout);
+        timeout = setTimeout(later, wait);
+    };
+};
+
+// Search functionality
+window.searchTable = function(inputId, tableId) {
+    const input = document.getElementById(inputId);
+    const table = document.getElementById(tableId);
+    
+    if (!input || !table) return;
+    
+    input.addEventListener('keyup', debounce(function() {
+        const filter = this.value.toLowerCase();
+        const rows = table.getElementsByTagName('tr');
+        
+        for (let i = 1; i < rows.length; i++) {
+            const cells = rows[i].getElementsByTagName('td');
+            let found = false;
+            
+            for (let j = 0; j < cells.length; j++) {
+                if (cells[j].textContent.toLowerCase().indexOf(filter) > -1) {
+                    found = true;
+                    break;
+                }
+            }
+            
+            rows[i].style.display = found ? '' : 'none';
+        }
+    }));
+};
+
+// Auto-generate ID
+window.generateId = function(prefix = 'ID') {
+    const timestamp = Date.now();
+    const random = Math.floor(Math.random() * 1000);
+    return `${prefix}-${timestamp}${random}`;
+};
+
+// Validate email
+window.validateEmail = function(email) {
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return re.test(email);
+};
+
+// Validate phone (Philippine format)
+window.validatePhone = function(phone) {
+    const re = /^(\+63|0)?[0-9]{10}$/;
+    return re.test(phone.replace(/[\s-]/g, ''));
+};
+
+// Calculate percentage
+window.calculatePercentage = function(value, total) {
+    if (total === 0) return 0;
+    return ((value / total) * 100).toFixed(2);
+};
+
+// Smooth scroll to element
+window.scrollToElement = function(elementId) {
+    const element = document.getElementById(elementId);
+    if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+};
+
+// Copy to clipboard
+window.copyToClipboard = function(text) {
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).then(() => {
+            showSuccess('Copied!', 'Text copied to clipboard');
+        }).catch(err => {
+            showError('Error', 'Failed to copy text');
+        });
+    } else {
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        document.body.appendChild(textArea);
+        textArea.select();
+        try {
+            document.execCommand('copy');
+            showSuccess('Copied!', 'Text copied to clipboard');
+        } catch (err) {
+            showError('Error', 'Failed to copy text');
+        }
+        document.body.removeChild(textArea);
+    }
+};
+// Initialize tooltips (if using any tooltip library)
+window.initializeTooltips = function() {
+    const tooltips = document.querySelectorAll('[data-tooltip]');
+    tooltips.forEach(element => {
+        element.addEventListener('mouseenter', function() {
+            const tooltip = document.createElement('div');
+            tooltip.className = 'absolute bg-gray-900 text-white text-xs rounded py-1 px-2 z-50';
+            tooltip.textContent = this.getAttribute('data-tooltip');
+            tooltip.style.bottom = '100%';
+            tooltip.style.left = '50%';
+            tooltip.style.transform = 'translateX(-50%)';
+            tooltip.style.marginBottom = '5px';
+            this.style.position = 'relative';
+            this.appendChild(tooltip);
+        });
+        
+        element.addEventListener('mouseleave', function() {
+            const tooltip = this.querySelector('.absolute');
+            if (tooltip) tooltip.remove();
+        });
+    });
+};
+
+// Auto-refresh data
+window.autoRefresh = function(callback, interval = 60000) {
+    setInterval(callback, interval);
+};
+
+// Check internet connection
+window.checkConnection = function() {
+    if (!navigator.onLine) {
+        showError('No Connection', 'Please check your internet connection');
+        return false;
+    }
+    return true;
+};
+
+// Local storage helpers
+window.saveToStorage = function(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch (e) {
+        console.error('Error saving to localStorage:', e);
+        return false;
+    }
+};
+
+window.getFromStorage = function(key) {
+    try {
+        const item = localStorage.getItem(key);
+        return item ? JSON.parse(item) : null;
+    } catch (e) {
+        console.error('Error reading from localStorage:', e);
+        return null;
+    }
+};
+
+window.removeFromStorage = function(key) {
+    try {
+        localStorage.removeItem(key);
+        return true;
+    } catch (e) {
+        console.error('Error removing from localStorage:', e);
+        return false;
+    }
+};
+
+// Initialize on page load
+console.log('MerchFlow System Initialized ✓');
